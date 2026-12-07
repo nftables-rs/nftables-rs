@@ -19,7 +19,7 @@ jobs:
     name: Commitlint
     steps:
       - name: Conventional Commitlint
-        uses: opensource-nepal/commitlint@v1
+        uses: opensource-nepal/commitlint@v2
   fmt:
     name: Rustfmt
     runs-on: ubuntu-latest
