@@ -13,3 +13,6 @@ updates:
     schedule:
       interval: daily
     open-pull-requests-limit: 10
+    commit-message:
+      # CI-only change, kept out of the crate changelog
+      prefix: "ci"

@@ -63,6 +63,47 @@ body = """
 | group_by(attribute="group") %}
     {%- set commits = commits | unique(attribute="message") %}
     ### {{ group | striptags | trim | upper_first }}
+    {% if group is ending_with("Dependencies") -%}
+        {#- Collapse "bump <crate> from <old> to <new>" commits into one line. -#}
+        {%- set_global bumped = [] -%}
+        {%- for commit in commits -%}
+            {%- set w = commit.message | split(pat=" ") -%}
+            {%- set n = w | length -%}
+            {%- if n == 6 and w[0] == "bump" and w[2] == "from" and w[4] == "to" -%}
+                {%- if w[1] not in bumped -%}
+                    {%- set_global bumped = bumped | concat(with=w[1]) -%}
+                {%- endif -%}
+            {%- endif -%}
+        {%- endfor -%}
+        {%- if bumped | length > 0 %}
+        - Bump {% for name in bumped | sort -%}
+            {#- Commit order isn't reliable (rebased PRs), so follow the version chain:
+                the first version is never a target, the last is never a source. -#}
+            {%- set_global froms = [] -%}
+            {%- set_global tos = [] -%}
+            {%- for commit in commits -%}
+                {%- set w = commit.message | split(pat=" ") -%}
+                {%- set n = w | length -%}
+                {%- if n == 6 and w[0] == "bump" and w[1] == name -%}
+                    {%- set_global froms = froms | concat(with=w[3]) -%}
+                    {%- set_global tos = tos | concat(with=w[5]) -%}
+                {%- endif -%}
+            {%- endfor -%}
+            {%- set_global first = froms | first -%}
+            {%- for v in froms %}{% if v not in tos %}{% set_global first = v %}{% endif %}{% endfor -%}
+            {%- set_global last = tos | last -%}
+            {%- for v in tos %}{% if v not in froms %}{% set_global last = v %}{% endif %}{% endfor -%}
+            `{{ name }}` {{ first }} → {{ last }}{% if not loop.last %}, {% endif %}
+        {%- endfor %}
+        {%- endif %}
+        {%- for commit in commits -%}
+            {%- set w = commit.message | split(pat=" ") -%}
+            {%- set n = w | length -%}
+            {%- if n != 6 or w[0] != "bump" or w[2] != "from" %}
+        {{ self::print_commit(commit=commit) }}
+            {%- endif -%}
+        {%- endfor %}
+    {% else -%}
     {% for commit in commits
     | filter(attribute="scope")
     | sort(attribute="scope") %}
@@ -74,6 +115,7 @@ body = """
             {{ self::print_commit(commit=commit) }}
         {% endif -%}
     {% endfor -%}
+    {% endif -%}
 {% endfor %}\n
 """
 
@@ -88,11 +130,14 @@ commit_parsers = [
   { message = "^test", group = "<!-- 6 -->🧪 Testing" },
   { message = "^chore\\(release\\):", skip = true },
   { message = "^chore: release", skip = true },
-  { message = "^chore\\(deps.*\\)", skip = true },
+  # GitHub Actions bumps ("bump owner/action ...") don't affect crate users
+  { message = "^(chore|ci)\\(deps.*\\): bump [^ ]+/", skip = true },
+  { message = "^ci\\(deps.*\\)", skip = true },
+  { message = "^chore\\(deps.*\\)", group = "<!-- 99 -->📦 Dependencies" },
   { message = "^chore\\(pr\\)", skip = true },
   { message = "^chore\\(pull\\)", skip = true },
   { message = "^chore\\(npm\\).*yarn\\.lock", skip = true },
-  { message = "^chore|^ci", group = "<!-- 7 -->⚙️ Miscellaneous Tasks" },
+  { message = "^chore|^ci|^build", group = "<!-- 7 -->⚙️ Miscellaneous Tasks" },
   { body = ".*security", group = "<!-- 8 -->🛡️ Security" },
   { message = "^revert", group = "<!-- 9 -->◀️ Revert" },
 ]
