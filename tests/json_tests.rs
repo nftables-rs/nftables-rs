@@ -38,7 +38,7 @@ fn test_chain_table_rule_inet() {
         {"add":{"chain":{"family":"inet","table":"some_inet_table",
             "name":"some_inet_chain","type":"filter","hook":"forward","policy":"accept"}}}
     ]});
-    println!("{}", &json);
+    println!("{json}");
     let parsed: Nftables = serde_json::from_value(json).unwrap();
     assert_eq!(expected, parsed);
 }
@@ -115,7 +115,7 @@ fn test_flowtable() {
         {"rule":{"family":"inet","table":"some_inet_table","chain":"some_inet_chain",
             "expr":[{"flow":{"op":"add","flowtable":"@flowed"}},
         {"match":{"left":{"ct":{"key":"state"}},"right":"established","op":"in"}}]}}]});
-    println!("{}", &json);
+    println!("{json}");
     let parsed: Nftables = serde_json::from_value(json).unwrap();
     assert_eq!(expected, parsed);
 }
@@ -165,7 +165,7 @@ fn test_insert() {
             {"match":{"left":{"meta":{"key":"oifname"}},"right":"wg_exit","op":"=="}},
             {"counter":null},{"accept":null}
         ],"index":0,"comment":null}}}]});
-    println!("{}", &json);
+    println!("{json}");
     let parsed: Nftables = serde_json::from_value(json).unwrap();
     assert_eq!(expected, parsed);
 }

@@ -49,7 +49,7 @@ fn deserialize_stdin() {
     match io::stdin().read_to_string(&mut buffer) {
         Err(error) => panic!("Problem opening the file: {error:?}"),
         Ok(_) => {
-            println!("Document: {}", &buffer);
+            println!("Document: {buffer}");
 
             let deserializer = &mut serde_json::Deserializer::from_str(&buffer);
             let result: Result<Nftables, _> = serde_path_to_error::deserialize(deserializer);
