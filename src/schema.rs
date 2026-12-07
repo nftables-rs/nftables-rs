@@ -332,8 +332,9 @@ pub struct Set<'a> {
     /// Garbage collector interval in seconds.
     pub gc_interval: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    /// Optional set statements.
-    pub stmt: Option<Cow<'a, [Expression<'a>]>>,
+    /// Statements applied to each set element, e.g. a
+    /// [counter](crate::stmt::Statement::Counter) or [limit](crate::stmt::Statement::Limit).
+    pub stmt: Option<Cow<'a, [Statement<'a>]>>,
     #[serde(rename = "auto-merge", skip_serializing_if = "Option::is_none")]
     /// Whether adjacent set elements get automatically merged. This is only valid for interval sets.
     pub auto_merge: Option<bool>,
