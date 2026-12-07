@@ -120,13 +120,15 @@ body = """
 """
 
 commit_parsers = [
+  # formatting and lint-only changes don't matter to crate users
+  { message = "^style", skip = true },
+  { message = "^refactor\\(clippy\\)", skip = true },
+  { message = "^[a-z]+(\\([^)]*\\))?!?: .*clippy", skip = true },
   { message = "^feat", group = "<!-- 0 -->⛰️ Features" },
   { message = "^fix", group = "<!-- 1 -->🐛 Bug Fixes" },
   { message = "^doc", group = "<!-- 3 -->📚 Documentation" },
   { message = "^perf", group = "<!-- 4 -->⚡ Performance" },
-  { message = "^refactor\\(clippy\\)", skip = true },
   { message = "^refactor", group = "<!-- 2 -->🚜 Refactor" },
-  { message = "^style", group = "<!-- 5 -->🎨 Styling" },
   { message = "^test", group = "<!-- 6 -->🧪 Testing" },
   { message = "^chore\\(release\\):", skip = true },
   { message = "^chore: release", skip = true },
