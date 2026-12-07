@@ -102,6 +102,53 @@ fn test_regr_anoncounter_none() {
 #[test]
 #[ignore]
 #[serial]
+/// Applies a set with a counter statement and auto-merge, and reads both back.
+fn test_set_stmt_and_auto_merge() {
+    flush_ruleset().expect("failed to flush ruleset");
+    let mut batch = Batch::new();
+    let table_name: &'static str = "test-table-03";
+    batch.add(schema::NfListObject::Table(Table {
+        name: table_name.into(),
+        family: types::NfFamily::INet,
+        ..Table::default()
+    }));
+    batch.add(schema::NfListObject::Set(Box::new(schema::Set {
+        family: types::NfFamily::INet,
+        table: table_name.into(),
+        name: "test_set".into(),
+        set_type: schema::SetTypeValue::Single(schema::SetType::Ipv6Addr),
+        flags: Some([schema::SetFlag::Interval].into()),
+        stmt: Some(Cow::Owned(vec![stmt::Statement::Counter(
+            stmt::Counter::Anonymous(None),
+        )])),
+        auto_merge: Some(true),
+        ..schema::Set::default()
+    })));
+    helper::apply_ruleset(&batch.to_nftables()).unwrap();
+
+    let applied = helper::get_current_ruleset_with_args(
+        helper::DEFAULT_NFT,
+        ["list", "set", "inet", table_name, "test_set"],
+    )
+    .unwrap();
+    let set = applied
+        .objects
+        .iter()
+        .find_map(|object| match object {
+            schema::NfObject::ListObject(schema::NfListObject::Set(set)) => Some(set),
+            _ => None,
+        })
+        .expect("set not found in ruleset");
+    assert_eq!(Some(true), set.auto_merge);
+    assert!(matches!(
+        set.stmt.as_deref(),
+        Some([stmt::Statement::Counter(stmt::Counter::Anonymous(_))])
+    ));
+}
+
+#[test]
+#[ignore]
+#[serial]
 /// Applies a ruleset to nftables.
 fn test_apply_ruleset() {
     flush_ruleset().expect("failed to flush ruleset");
