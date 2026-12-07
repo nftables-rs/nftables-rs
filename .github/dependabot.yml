@@ -6,6 +6,16 @@ updates:
     schedule:
       interval: daily
     open-pull-requests-limit: 10
+    groups:
+      # one PR for all minor/patch bumps; major bumps get their own PR
+      cargo:
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # serial_test 4 requires Rust 1.93, above our MSRV (1.85)
+      - dependency-name: serial_test
+        update-types: ["version-update:semver-major"]
 
   # Maintain dependencies for GitHub Actions
   - package-ecosystem: github-actions
@@ -16,3 +26,7 @@ updates:
     commit-message:
       # CI-only change, kept out of the crate changelog
       prefix: "ci"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
