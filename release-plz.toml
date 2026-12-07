@@ -15,7 +15,7 @@ pr_labels = ["release"]
 allow_dirty = false
 # disallow packaging with uncommitted changes
 publish_allow_dirty = false
-# disable running `cargo-semver-checks`
+# run `cargo-semver-checks`
 semver_check = true
 # add contributors to changelog of git release
 git_release_body = """
@@ -27,6 +27,11 @@ git_release_body = """
 {% endfor %}
 {% endif %}
 """
+
+[[package]]
+name = "nftables"
+# `tokio` and `async-process` are mutually exclusive, so check each feature set separately
+semver_check_features = [[], ["tokio"], ["async-process"]]
 
 [changelog]
 header = """# Changelog
@@ -55,8 +60,8 @@ body = """
 
 {% for group, commits in commits
 | filter(attribute="merge_commit", value=false)
-| unique(attribute="message")
 | group_by(attribute="group") %}
+    {%- set commits = commits | unique(attribute="message") %}
     ### {{ group | striptags | trim | upper_first }}
     {% for commit in commits
     | filter(attribute="scope")
