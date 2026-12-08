@@ -406,7 +406,7 @@ fn test_match_operators() {
         (Operator::GEQ, ">="),
         (Operator::IN, "in"),
     ] {
-        assert_eq!(json!(symbol), serde_json::to_value(&op).unwrap());
+        assert_eq!(json!(symbol), serde_json::to_value(op).unwrap());
         assert_eq!(op, serde_json::from_value(json!(symbol)).unwrap());
     }
 }
@@ -423,7 +423,7 @@ fn test_match_operators_from_nft() {
         .iter()
         .filter_map(|object| match object {
             NfObject::ListObject(NfListObject::Rule(rule)) => match rule.expr.first() {
-                Some(Statement::Match(m)) => Some(m.op.clone()),
+                Some(Statement::Match(m)) => Some(m.op),
                 _ => None,
             },
             _ => None,
