@@ -393,3 +393,50 @@ fn test_bit_flags() {
     let parsed: NfListObject = serde_json::from_value(json).unwrap();
     assert_eq!(expected, parsed);
 }
+
+#[test]
+/// Relational operators use the symbols from libnftables-json(5), e.g. `LT` is `<`.
+fn test_match_operators() {
+    for (op, symbol) in [
+        (Operator::EQ, "=="),
+        (Operator::NEQ, "!="),
+        (Operator::LT, "<"),
+        (Operator::GT, ">"),
+        (Operator::LEQ, "<="),
+        (Operator::GEQ, ">="),
+        (Operator::IN, "in"),
+    ] {
+        assert_eq!(json!(symbol), serde_json::to_value(op).unwrap());
+        assert_eq!(op, serde_json::from_value(json!(symbol)).unwrap());
+    }
+}
+
+#[test]
+/// Operators of `resources/test/nft/match-ops.nft`, as listed by nftables 1.1.3:
+/// `tcp dport < 1024`, `tcp dport > 49151`, `tcp sport <= 1023`,
+/// `tcp sport >= 32768`, `udp dport != 53`.
+fn test_match_operators_from_nft() {
+    let file = std::fs::File::open("resources/test/json/match-ops.json").unwrap();
+    let nftables: Nftables = serde_json::from_reader(file).unwrap();
+    let ops: Vec<Operator> = nftables
+        .objects
+        .iter()
+        .filter_map(|object| match object {
+            NfObject::ListObject(NfListObject::Rule(rule)) => match rule.expr.first() {
+                Some(Statement::Match(m)) => Some(m.op),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        vec![
+            Operator::LT,
+            Operator::GT,
+            Operator::LEQ,
+            Operator::GEQ,
+            Operator::NEQ
+        ],
+        ops
+    );
+}
