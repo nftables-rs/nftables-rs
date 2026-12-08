@@ -482,6 +482,7 @@ pub enum SetType {
     Ifname,
     #[serde(rename = "verdict")]
     #[strum(serialize = "verdict")]
+    /// Verdict, e.g. accept, drop or jump. Used as value type of verdict maps.
     Verdict,
 }
 
