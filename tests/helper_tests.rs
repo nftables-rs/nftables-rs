@@ -185,3 +185,63 @@ fn flush_ruleset() -> Result<(), NftablesError> {
     let ruleset = get_flush_ruleset();
     nftables::helper::apply_ruleset(&ruleset)
 }
+
+#[test]
+#[ignore]
+#[serial]
+/// Applies a named verdict map (`type inet_service : verdict`) and reads it back (#237).
+fn test_verdict_map() {
+    flush_ruleset().expect("failed to flush ruleset");
+    let table_name: &'static str = "test-table-04";
+    let element = |port: u32, verdict: expr::Verdict<'static>| {
+        expr::Expression::List(vec![
+            expr::Expression::Number(port),
+            expr::Expression::Verdict(verdict),
+        ])
+    };
+    let target = || stmt::JumpTarget {
+        target: "web".into(),
+    };
+    let elements = vec![
+        element(80, expr::Verdict::Jump(target())),
+        element(8080, expr::Verdict::Goto(target())),
+    ];
+
+    let mut batch = Batch::new();
+    batch.add(schema::NfListObject::Table(Table {
+        name: table_name.into(),
+        family: types::NfFamily::INet,
+        ..Table::default()
+    }));
+    batch.add(schema::NfListObject::Chain(Chain {
+        name: "web".into(),
+        family: types::NfFamily::INet,
+        table: table_name.into(),
+        ..Chain::default()
+    }));
+    batch.add(schema::NfListObject::Map(Box::new(schema::Map {
+        family: types::NfFamily::INet,
+        table: table_name.into(),
+        name: "port_vmap".into(),
+        set_type: schema::SetTypeValue::Single(schema::SetType::InetService),
+        map: schema::SetTypeValue::Single(schema::SetType::Verdict),
+        elem: Some(elements.clone().into()),
+        ..schema::Map::default()
+    })));
+    helper::apply_ruleset(&batch.to_nftables()).unwrap();
+
+    let applied = helper::get_current_ruleset().unwrap();
+    let map = applied
+        .objects
+        .iter()
+        .find_map(|object| match object {
+            schema::NfObject::ListObject(schema::NfListObject::Map(map)) => Some(map),
+            _ => None,
+        })
+        .expect("map not found in ruleset");
+    assert_eq!(
+        schema::SetTypeValue::Single(schema::SetType::Verdict),
+        map.map
+    );
+    assert_eq!(Some(elements.into()), map.elem);
+}
