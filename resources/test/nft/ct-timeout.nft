@@ -1,0 +1,17 @@
+#!/sbin/nft -f
+
+# ct timeout objects with multi-state policies
+
+flush ruleset
+table ip filter {
+	ct timeout my-tcp-timeout {
+		protocol tcp
+		l3proto ip
+		policy = { established: 120, close: 20 }
+	}
+	ct timeout my-udp-timeout {
+		protocol udp
+		l3proto ip
+		policy = { replied: 86400, unreplied: 480 }
+	}
+}
