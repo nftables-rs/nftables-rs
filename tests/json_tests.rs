@@ -393,3 +393,44 @@ fn test_bit_flags() {
     let parsed: NfListObject = serde_json::from_value(json).unwrap();
     assert_eq!(expected, parsed);
 }
+
+#[test]
+/// Verdicts are objects like `{"accept": null}`, as in libnftables-json(5).
+/// nft rejects plain strings like `"accept"` in verdict maps.
+fn test_verdict_expressions() {
+    let target = || stmt::JumpTarget {
+        target: "web".into(),
+    };
+    for (verdict, json) in [
+        (expr::Verdict::Accept, json!({"accept": null})),
+        (expr::Verdict::Drop, json!({"drop": null})),
+        (expr::Verdict::Continue, json!({"continue": null})),
+        (expr::Verdict::Return, json!({"return": null})),
+        (
+            expr::Verdict::Jump(target()),
+            json!({"jump": {"target": "web"}}),
+        ),
+        (
+            expr::Verdict::Goto(target()),
+            json!({"goto": {"target": "web"}}),
+        ),
+    ] {
+        assert_eq!(json, serde_json::to_value(&verdict).unwrap());
+        assert_eq!(verdict, serde_json::from_value(json).unwrap());
+    }
+    // plain strings, as written by nftables-rs <= 0.6, are still accepted
+    assert_eq!(
+        expr::Verdict::Accept,
+        serde_json::from_value(json!("accept")).unwrap()
+    );
+}
+
+#[test]
+/// Anonymous verdict map with all verdict kinds, listed by nftables 1.1.3
+/// (`resources/test/json/vmap-verdicts.json`), serializes back unchanged.
+fn test_vmap_verdicts_roundtrip() {
+    let file = std::fs::File::open("resources/test/json/vmap-verdicts.json").unwrap();
+    let json: serde_json::Value = serde_json::from_reader(file).unwrap();
+    let nftables: Nftables = serde_json::from_value(json.clone()).unwrap();
+    assert_eq!(json, serde_json::to_value(&nftables).unwrap());
+}

@@ -1,0 +1,16 @@
+#!/sbin/nft -f
+
+# all verdict kinds in an anonymous verdict map
+
+flush ruleset
+
+table inet filter {
+	chain web {
+		counter
+	}
+
+	chain input {
+		type filter hook input priority filter; policy accept;
+		tcp dport vmap { 22 : accept, 23 : drop, 24 : continue, 25 : return, 80 : jump web, 8080 : goto web }
+	}
+}

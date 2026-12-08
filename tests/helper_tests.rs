@@ -185,3 +185,41 @@ fn flush_ruleset() -> Result<(), NftablesError> {
     let ruleset = get_flush_ruleset();
     nftables::helper::apply_ruleset(&ruleset)
 }
+
+#[test]
+#[ignore]
+#[serial]
+/// Applies an anonymous verdict map with all verdict kinds and reads it back.
+fn test_vmap_verdicts() {
+    flush_ruleset().expect("failed to flush ruleset");
+    let file = std::fs::File::open("resources/test/json/vmap-verdicts.json").unwrap();
+    let listed: schema::Nftables = serde_json::from_reader(file).unwrap();
+    let mut batch = Batch::new();
+    for object in listed.objects.iter() {
+        if let schema::NfObject::ListObject(object) = object {
+            if !matches!(object, schema::NfListObject::MetainfoObject(_)) {
+                batch.add(object.clone());
+            }
+        }
+    }
+    helper::apply_ruleset(&batch.to_nftables()).unwrap();
+
+    let applied = helper::get_current_ruleset().unwrap();
+    assert_eq!(find_vmap(&listed), find_vmap(&applied));
+}
+
+fn find_vmap<'a>(ruleset: &'a schema::Nftables) -> &'a stmt::VerdictMap<'a> {
+    ruleset
+        .objects
+        .iter()
+        .find_map(|object| match object {
+            schema::NfObject::ListObject(schema::NfListObject::Rule(rule)) => {
+                rule.expr.iter().find_map(|statement| match statement {
+                    stmt::Statement::VerdictMap(vmap) => Some(vmap),
+                    _ => None,
+                })
+            }
+            _ => None,
+        })
+        .expect("vmap not found in ruleset")
+}
