@@ -425,11 +425,8 @@ fn test_ct_timeout_policy() {
         }
     });
 
+    assert_eq!(json, serde_json::to_value(&expected).unwrap());
+
     let parsed: NfListObject = serde_json::from_value(json).unwrap();
     assert_eq!(expected, parsed);
-
-    // also verify the struct serializes back to valid JSON that round-trips
-    let serialized = serde_json::to_value(&expected).unwrap();
-    let reparsed: NfListObject = serde_json::from_value(serialized).unwrap();
-    assert_eq!(expected, reparsed);
 }
