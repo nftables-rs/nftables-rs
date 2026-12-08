@@ -393,3 +393,50 @@ fn test_bit_flags() {
     let parsed: NfListObject = serde_json::from_value(json).unwrap();
     assert_eq!(expected, parsed);
 }
+
+#[test]
+/// Set statements and `auto-merge`, as listed by nftables 1.1.3:
+/// ```text
+/// set ipset6 { type ipv6_addr; flags interval; counter; auto-merge; }
+/// set ipset4 { type ipv4_addr; limit rate 10/second burst 5 packets; }
+/// ```
+fn test_set_stmt_and_auto_merge() {
+    let counter_set = NfListObject::Set(Box::new(Set {
+        family: NfFamily::INet,
+        table: "test_table".into(),
+        name: "ipset6".into(),
+        handle: Some(1),
+        set_type: SetTypeValue::Single(SetType::Ipv6Addr),
+        flags: Some([SetFlag::Interval].into()),
+        stmt: Some(Cow::Owned(vec![Statement::Counter(Counter::Anonymous(
+            None,
+        ))])),
+        auto_merge: Some(true),
+        ..Default::default()
+    }));
+    let counter_json = json!({"set":{"family":"inet","name":"ipset6","table":"test_table","type":"ipv6_addr","handle":1,"flags":["interval"],"auto-merge":true,"stmt":[{"counter":null}]}});
+
+    let limit_set = NfListObject::Set(Box::new(Set {
+        family: NfFamily::INet,
+        table: "test_table".into(),
+        name: "ipset4".into(),
+        handle: Some(2),
+        set_type: SetTypeValue::Single(SetType::Ipv4Addr),
+        stmt: Some(Cow::Owned(vec![Statement::Limit(stmt::Limit {
+            rate: 10,
+            per: Some("second".into()),
+            burst: Some(5),
+            rate_unit: None,
+            burst_unit: None,
+            inv: None,
+        })])),
+        ..Default::default()
+    }));
+    let limit_json = json!({"set":{"family":"inet","name":"ipset4","table":"test_table","type":"ipv4_addr","handle":2,"stmt":[{"limit":{"rate":10,"burst":5,"per":"second"}}]}});
+
+    for (object, json) in [(counter_set, counter_json), (limit_set, limit_json)] {
+        assert_eq!(json, serde_json::to_value(&object).unwrap());
+        let parsed: NfListObject = serde_json::from_value(json).unwrap();
+        assert_eq!(object, parsed);
+    }
+}
