@@ -393,3 +393,41 @@ fn test_bit_flags() {
     let parsed: NfListObject = serde_json::from_value(json).unwrap();
     assert_eq!(expected, parsed);
 }
+
+#[test]
+/// Named verdict maps (`type ... : verdict`), e.g. created by docker (#237).
+/// Uses `resources/test/json/verdict-map.json`, listed by nftables 1.1.3.
+fn test_verdict_map() {
+    let file = std::fs::File::open("resources/test/json/verdict-map.json").unwrap();
+    let nftables: Nftables = serde_json::from_reader(file).unwrap();
+
+    let maps: Vec<&Map> = nftables
+        .objects
+        .iter()
+        .filter_map(|object| match object {
+            NfObject::ListObject(NfListObject::Map(map)) => Some(map.as_ref()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(2, maps.len());
+    for map in &maps {
+        assert_eq!(SetTypeValue::Single(SetType::Verdict), map.map);
+    }
+    assert_eq!(None, maps[0].elem);
+
+    let element = |key: u32, verdict: expr::Verdict<'static>| {
+        Expression::List(vec![Expression::Number(key), Expression::Verdict(verdict)])
+    };
+    let target = || stmt::JumpTarget {
+        target: "web".into(),
+    };
+    assert_eq!(
+        Some(Cow::Owned(vec![
+            element(22, expr::Verdict::Accept),
+            element(23, expr::Verdict::Drop),
+            element(80, expr::Verdict::Jump(target())),
+            element(8080, expr::Verdict::Goto(target())),
+        ])),
+        maps[1].elem
+    );
+}
