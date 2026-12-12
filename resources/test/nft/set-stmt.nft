@@ -1,0 +1,26 @@
+#!/sbin/nft -f
+
+flush ruleset
+# set statements (counter, limit) and auto-merge
+
+table inet test_table {
+	set ipset6 {
+		type ipv6_addr
+		flags interval
+		counter
+		auto-merge
+	}
+
+	set ipset4 {
+		type ipv4_addr
+		flags dynamic,timeout
+		timeout 1h
+		limit rate 10/second burst 5 packets
+	}
+
+	set noauto {
+		type ipv4_addr
+		flags interval
+		elements = { 10.0.0.0/8 }
+	}
+}
