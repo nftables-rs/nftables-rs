@@ -4,6 +4,29 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.7.0](https://github.com/nftables-rs/nftables-rs/compare/v0.6.3...v0.7.0)
+
+### ⛰️ Features
+
+- *(schema)* Support for set counter and auto-merge - ([0458873](https://github.com/nftables-rs/nftables-rs/commit/04588737316acbca3426c96018e64ea086db6baf))
+
+### 🐛 Bug Fixes
+
+- *(schema)* Model set stmt as statements, not expressions - ([b04b64b](https://github.com/nftables-rs/nftables-rs/commit/b04b64b0f55d63d7d3ac9bc207d34b41027bd8b4))
+- *(schema)* Allow deserializing rules without expr - ([b19cea6](https://github.com/nftables-rs/nftables-rs/commit/b19cea6c928593d2e943fa12379d228caadf2fc0))
+
+### 🧪 Testing
+
+- *(schema)* Cover set stmt and auto-merge - ([ae9e63d](https://github.com/nftables-rs/nftables-rs/commit/ae9e63d3da2440d89ba3c80d0776e2a8b6e905de))
+
+### 📦 Dependencies
+
+- Bump `async-process` 2.4.0 → 2.5.0, `bytes` 1.11.0 → 1.11.1, `schemars` 1.2.0 → 1.2.1, `serde` 1.0.219 → 1.0.225, `serde_json` 1.0.142 → 1.0.145, `serde_path_to_error` 0.1.17 → 0.1.20, `serial_test` 3.2.0 → 3.3.1, `tempfile` 3.20.0 → 3.22.0, `thiserror` 2.0.14 → 2.0.16
+- *(deps)* Update all dependencies and raise MSRV to 1.85 - ([6d31221](https://github.com/nftables-rs/nftables-rs/commit/6d312218ebbcc63d469e05049b7aea44ae683f80))
+- *(deps)* Bump schemars, serde_json, tokio and tempfile - ([309e840](https://github.com/nftables-rs/nftables-rs/commit/309e840a2e5ceecfb0fa451bfd4062ff10ef6955))
+- *(deps)* Bump serde, thiserror, tokio, datatest-stable and tempfile - ([1fd0448](https://github.com/nftables-rs/nftables-rs/commit/1fd0448994b5d89d778b7434609e007bb697cdaa))
+
+
 ## [0.6.3](https://github.com/nftables-rs/nftables-rs/compare/v0.6.2...v0.6.3)
 
 ### 🐛 Bug Fixes
