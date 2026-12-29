@@ -182,6 +182,7 @@ fn test_parsing_of_queue_without_flags() {
                 Statement::Match(Match {
                     left: Expression::Named(NamedExpression::Payload(
                         nftables::expr::Payload::PayloadField(nftables::expr::PayloadField {
+                            tunnel: None,
                             protocol: Cow::Borrowed("udp"),
                             field: Cow::Borrowed("dport"),
                         }),
@@ -237,6 +238,20 @@ fn test_parsing_of_queue_without_flags() {
 }
 
 #[test]
+/// Match on the inner packet, as listed by nftables 1.1.7:
+/// `udp dport 4789 vxlan ip saddr 10.141.11.2`
+fn test_payload_tunnel() {
+    let payload = expr::Payload::PayloadField(expr::PayloadField {
+        tunnel: Some("vxlan".into()),
+        protocol: "ip".into(),
+        field: "saddr".into(),
+    });
+    let json = json!({"tunnel":"vxlan","protocol":"ip","field":"saddr"});
+    assert_eq!(json, serde_json::to_value(&payload).unwrap());
+    assert_eq!(payload, serde_json::from_value(json).unwrap());
+}
+
+#[test]
 fn test_queue_json_serialisation() {
     let queue = Statement::Queue(Queue {
         num: Expression::Number(0),
@@ -258,6 +273,7 @@ fn test_parse_payload() {
                 Statement::Match(Match {
                     left: Expression::Named(NamedExpression::Payload(
                         nftables::expr::Payload::PayloadField(nftables::expr::PayloadField {
+                            tunnel: None,
                             protocol: Cow::Borrowed("udp"),
                             field: Cow::Borrowed("dport"),
                         }),
@@ -338,6 +354,7 @@ fn test_bit_flags() {
             left: Expression::BinaryOperation(Box::new(BinaryOperation::AND(
                 Expression::Named(NamedExpression::Payload(
                     nftables::expr::Payload::PayloadField(nftables::expr::PayloadField {
+                        tunnel: None,
                         protocol: Cow::Borrowed("tcp"),
                         field: Cow::Borrowed("flags"),
                     }),
