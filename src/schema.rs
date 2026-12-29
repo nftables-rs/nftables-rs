@@ -498,6 +498,170 @@ pub enum SetType {
     #[strum(serialize = "verdict")]
     /// Verdict, e.g. accept, drop or jump. Used as value type of verdict maps.
     Verdict,
+    #[serde(rename = "ct_state")]
+    #[strum(serialize = "ct_state")]
+    /// Conntrack state.
+    CtState,
+    #[serde(rename = "ct_dir")]
+    #[strum(serialize = "ct_dir")]
+    /// Conntrack direction.
+    CtDir,
+    #[serde(rename = "ct_status")]
+    #[strum(serialize = "ct_status")]
+    /// Conntrack status.
+    CtStatus,
+    #[serde(rename = "ct_event")]
+    #[strum(serialize = "ct_event")]
+    /// Conntrack event.
+    CtEvent,
+    #[serde(rename = "ct_label")]
+    #[strum(serialize = "ct_label")]
+    /// Conntrack label.
+    CtLabel,
+    #[serde(rename = "nf_proto")]
+    #[strum(serialize = "nf_proto")]
+    /// Netfilter protocol family.
+    NfProto,
+    #[serde(rename = "icmp_type")]
+    #[strum(serialize = "icmp_type")]
+    /// ICMP type.
+    IcmpType,
+    #[serde(rename = "icmp_code")]
+    #[strum(serialize = "icmp_code")]
+    /// ICMP code.
+    IcmpCode,
+    #[serde(rename = "icmpv6_type")]
+    #[strum(serialize = "icmpv6_type")]
+    /// ICMPv6 type.
+    Icmpv6Type,
+    #[serde(rename = "icmpv6_code")]
+    #[strum(serialize = "icmpv6_code")]
+    /// ICMPv6 code.
+    Icmpv6Code,
+    #[serde(rename = "icmpx_code")]
+    #[strum(serialize = "icmpx_code")]
+    /// ICMP code for both IPv4 and IPv6.
+    IcmpxCode,
+    #[serde(rename = "igmp_type")]
+    #[strum(serialize = "igmp_type")]
+    /// IGMP type.
+    IgmpType,
+    #[serde(rename = "mh_type")]
+    #[strum(serialize = "mh_type")]
+    /// Mobility header type.
+    MhType,
+    #[serde(rename = "dccp_pkttype")]
+    #[strum(serialize = "dccp_pkttype")]
+    /// DCCP packet type.
+    DccpPkttype,
+    #[serde(rename = "tcp_flag")]
+    #[strum(serialize = "tcp_flag")]
+    /// TCP flag.
+    TcpFlag,
+    #[serde(rename = "dscp")]
+    #[strum(serialize = "dscp")]
+    /// Differentiated services code point.
+    Dscp,
+    #[serde(rename = "ecn")]
+    #[strum(serialize = "ecn")]
+    /// Explicit congestion notification.
+    Ecn,
+    #[serde(rename = "ether_type")]
+    #[strum(serialize = "ether_type")]
+    /// EtherType.
+    EtherType,
+    #[serde(rename = "arp_op")]
+    #[strum(serialize = "arp_op")]
+    /// ARP operation.
+    ArpOp,
+    #[serde(rename = "pkt_type")]
+    #[strum(serialize = "pkt_type")]
+    /// Packet type (unicast, broadcast, multicast, other).
+    PktType,
+    #[serde(rename = "iface_index")]
+    #[strum(serialize = "iface_index")]
+    /// Network interface index.
+    IfaceIndex,
+    #[serde(rename = "iface_type")]
+    #[strum(serialize = "iface_type")]
+    /// Network interface type.
+    IfaceType,
+    #[serde(rename = "devgroup")]
+    #[strum(serialize = "devgroup")]
+    /// Network device group.
+    Devgroup,
+    #[serde(rename = "fib_addrtype")]
+    #[strum(serialize = "fib_addrtype")]
+    /// Address type of a fib lookup.
+    FibAddrtype,
+    #[serde(rename = "realm")]
+    #[strum(serialize = "realm")]
+    /// Routing realm.
+    Realm,
+    #[serde(rename = "classid")]
+    #[strum(serialize = "classid")]
+    /// TC class ID.
+    Classid,
+    #[serde(rename = "uid")]
+    #[strum(serialize = "uid")]
+    /// User ID.
+    Uid,
+    #[serde(rename = "gid")]
+    #[strum(serialize = "gid")]
+    /// Group ID.
+    Gid,
+    #[serde(rename = "cgroupsv2")]
+    #[strum(serialize = "cgroupsv2")]
+    /// Control group version 2.
+    Cgroupsv2,
+    #[serde(rename = "time")]
+    #[strum(serialize = "time")]
+    /// Relative time.
+    Time,
+    #[serde(rename = "boolean")]
+    #[strum(serialize = "boolean")]
+    /// Boolean.
+    Boolean,
+    #[serde(rename = "counter")]
+    #[strum(serialize = "counter")]
+    /// Reference to a named counter. Used as value type of maps.
+    Counter,
+    #[serde(rename = "quota")]
+    #[strum(serialize = "quota")]
+    /// Reference to a named quota. Used as value type of maps.
+    Quota,
+    #[serde(rename = "limit")]
+    #[strum(serialize = "limit")]
+    /// Reference to a named limit. Used as value type of maps.
+    Limit,
+    #[serde(rename = "synproxy")]
+    #[strum(serialize = "synproxy")]
+    /// Reference to a named synproxy. Used as value type of maps.
+    SynProxy,
+    #[serde(rename = "secmark")]
+    #[strum(serialize = "secmark")]
+    /// Reference to a named secmark. Used as value type of maps.
+    Secmark,
+    #[serde(rename = "ct helper")]
+    #[strum(serialize = "ct helper")]
+    /// Reference to a named ct helper. Used as value type of maps.
+    CtHelper,
+    #[serde(rename = "ct timeout")]
+    #[strum(serialize = "ct timeout")]
+    /// Reference to a named ct timeout. Used as value type of maps.
+    CtTimeout,
+    #[serde(rename = "ct expectation")]
+    #[strum(serialize = "ct expectation")]
+    /// Reference to a named ct expectation. Used as value type of maps.
+    CtExpectation,
+    #[serde(rename = "ct count")]
+    #[strum(serialize = "ct count")]
+    /// Reference to a named ct count. Used as value type of maps.
+    CtCount,
+    #[serde(rename = "tunnel")]
+    #[strum(serialize = "tunnel")]
+    /// Reference to a named tunnel. Used as value type of maps.
+    Tunnel,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Serialize, Deserialize, JsonSchema)]

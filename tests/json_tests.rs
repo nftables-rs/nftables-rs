@@ -434,6 +434,59 @@ fn test_verdict_map() {
 }
 
 #[test]
+/// Types that nftables 1.1.7 lists for sets and maps.
+fn test_set_types() {
+    for name in [
+        "ct_state",
+        "ct_dir",
+        "ct_status",
+        "ct_event",
+        "ct_label",
+        "nf_proto",
+        "icmp_type",
+        "icmp_code",
+        "icmpv6_type",
+        "icmpv6_code",
+        "icmpx_code",
+        "igmp_type",
+        "mh_type",
+        "dccp_pkttype",
+        "tcp_flag",
+        "dscp",
+        "ecn",
+        "ether_type",
+        "arp_op",
+        "pkt_type",
+        "iface_index",
+        "iface_type",
+        "devgroup",
+        "fib_addrtype",
+        "realm",
+        "classid",
+        "uid",
+        "gid",
+        "cgroupsv2",
+        "time",
+        "boolean",
+        "counter",
+        "quota",
+        "limit",
+        "synproxy",
+        "secmark",
+        "ct helper",
+        "ct timeout",
+        "ct expectation",
+        "ct count",
+        "tunnel",
+    ] {
+        let set_type: SetType = serde_json::from_value(json!(name))
+            .unwrap_or_else(|err| panic!("failed to parse set type {name}: {err}"));
+        assert_eq!(json!(name), serde_json::to_value(set_type).unwrap());
+        assert_eq!(Ok(set_type), name.parse());
+    }
+}
+
+#[test]
 /// Test that CTTimeout policy round-trips as a multi-state map.
 fn test_ct_timeout_policy() {
     let mut policy = BTreeMap::new();
