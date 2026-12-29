@@ -118,6 +118,14 @@ where
     }
 }
 
+/// Serialize a unit variant with `null` as value, e.g. `{"notrack": null}`.
+pub fn serialize_unit_to_null<S>(s: S) -> Result<S::Ok, S::Error>
+where
+    S: serde::Serializer,
+{
+    s.serialize_unit()
+}
+
 /// Deserialize string or array of strings into the given HashSet type.
 pub fn deserialize_flags<'de, D, T>(deserializer: D) -> Result<HashSet<T>, D::Error>
 where

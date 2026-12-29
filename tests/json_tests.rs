@@ -328,6 +328,25 @@ fn test_parse_payload() {
 }
 
 #[test]
+/// nft rejects the plain string `"notrack"`, statements have to be objects.
+fn test_notrack_statement() {
+    let json = json!({"notrack": null});
+    assert_eq!(json, serde_json::to_value(Statement::Notrack).unwrap());
+    assert_eq!(Statement::Notrack, serde_json::from_value(json).unwrap());
+    // plain string, as written by nftables-rs <= 0.7.0, is still accepted
+    assert_eq!(
+        Statement::Notrack,
+        serde_json::from_value(json!("notrack")).unwrap()
+    );
+    // the exported JSON schema describes the object as well
+    let schema = serde_json::to_value(schemars::schema_for!(Statement)).unwrap();
+    let variants = schema["oneOf"].as_array().unwrap();
+    assert!(variants
+        .iter()
+        .any(|variant| variant["properties"]["notrack"]["type"] == "null"));
+}
+
+#[test]
 fn test_bit_flags() {
     let expected = NfListObject::Rule(Rule {
         family: NfFamily::INet,
