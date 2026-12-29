@@ -289,6 +289,7 @@ where
         .args(default_args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
         .spawn();
     let mut process = process.map_err(|e| NftablesError::NftExecution {
         program: program.into(),
@@ -420,6 +421,7 @@ where
         .args(default_args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
         .spawn();
     let mut process = process.map_err(|e| NftablesError::NftExecution {
         program: program.into(),
@@ -465,4 +467,32 @@ fn read_output(program: impl Into<OsString>, bytes: Vec<u8>) -> Result<String, N
         inner: e,
         program: program.into(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn apply_ruleset_raw_captures_stderr_on_failure() {
+        let err = apply_ruleset_raw(
+            "{}",
+            Some("sh"),
+            [
+                "-c",
+                "cat >/dev/null; echo 'simulated nft error' >&2; exit 1",
+            ],
+        )
+        .expect_err("expected NftFailed error");
+
+        match err {
+            NftablesError::NftFailed { stderr, .. } => {
+                assert!(
+                    stderr.contains("simulated nft error"),
+                    "expected stderr to capture child error output, got: {stderr:?}"
+                );
+            }
+            other => panic!("expected NftablesError::NftFailed, got: {other:?}"),
+        }
+    }
 }
