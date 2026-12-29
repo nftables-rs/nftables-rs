@@ -470,6 +470,26 @@ fn test_ct_timeout_policy() {
 }
 
 #[test]
+/// Counters and quotas are 64 bit wide in nftables.
+fn test_large_counters_and_quotas() {
+    const LARGE: u64 = u32::MAX as u64 + 1;
+    for json in [
+        json!({"counter":{"family":"inet","table":"t","name":"c","packets":LARGE,"bytes":i64::MAX}}),
+        json!({"quota":{"family":"inet","table":"t","name":"q","bytes":LARGE,"used":LARGE}}),
+    ] {
+        let object: NfListObject = serde_json::from_value(json.clone()).unwrap();
+        assert_eq!(json, serde_json::to_value(&object).unwrap());
+    }
+    for json in [
+        json!({"counter":{"packets":LARGE,"bytes":i64::MAX}}),
+        json!({"quota":{"val":LARGE,"val_unit":"bytes","used":LARGE,"used_unit":"bytes"}}),
+    ] {
+        let statement: Statement = serde_json::from_value(json.clone()).unwrap();
+        assert_eq!(json, serde_json::to_value(&statement).unwrap());
+    }
+}
+
+#[test]
 /// Relational operators use the symbols from libnftables-json(5), e.g. `LT` is `<`.
 fn test_match_operators() {
     for (op, symbol) in [
