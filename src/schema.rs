@@ -767,11 +767,16 @@ pub struct Limit<'a> {
     /// If omitted, defaults to "second".
     pub per: Option<NfTimeUnit>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    /// [Unit](LimitUnit) of `rate`. If omitted, defaults to "packets".
+    pub rate_unit: Option<LimitUnit>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     /// The limit’s burst value. If omitted, defaults to 0.
     pub burst: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    /// [Unit](LimitUnit) of rate and burst values. If omitted, defaults to "packets".
-    pub unit: Option<LimitUnit>,
+    /// [Unit](LimitUnit) of `burst`, ignored if `rate_unit` is "packets".
+    /// If omitted, defaults to "bytes".
+    pub burst_unit: Option<LimitUnit>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     /// If `true`, match if limit was exceeded. If omitted, defaults to `false`.
     pub inv: Option<bool>,
 }
@@ -786,8 +791,9 @@ impl Default for Limit<'_> {
             handle: None,
             rate: None,
             per: None,
+            rate_unit: None,
             burst: None,
-            unit: None,
+            burst_unit: None,
             inv: None,
         }
     }
@@ -801,6 +807,10 @@ pub enum LimitUnit {
     Packets,
     /// Limit by number of bytes.
     Bytes,
+    /// Limit by number of kilobytes (1024 bytes).
+    KBytes,
+    /// Limit by number of megabytes (1024 kilobytes).
+    MBytes,
 }
 
 #[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize, JsonSchema)]

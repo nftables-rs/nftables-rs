@@ -248,6 +248,27 @@ fn test_queue_json_serialisation() {
 }
 
 #[test]
+/// Units of named limits, as listed by nftables 1.1.7:
+/// `limit l { rate over 10 kbytes/second burst 2 mbytes; }`
+fn test_named_limit_units() {
+    let limit = NfListObject::Limit(Limit {
+        family: NfFamily::INet,
+        table: "test_table".into(),
+        name: "l".into(),
+        rate: Some(10),
+        per: Some(NfTimeUnit::Second),
+        rate_unit: Some(LimitUnit::KBytes),
+        burst: Some(2),
+        burst_unit: Some(LimitUnit::MBytes),
+        inv: Some(true),
+        ..Default::default()
+    });
+    let json = json!({"limit":{"family":"inet","name":"l","table":"test_table","rate":10,"per":"second","inv":true,"rate_unit":"kbytes","burst":2,"burst_unit":"mbytes"}});
+    assert_eq!(json, serde_json::to_value(&limit).unwrap());
+    assert_eq!(limit, serde_json::from_value(json).unwrap());
+}
+
+#[test]
 fn test_parse_payload() {
     let expected = Nftables {
         objects: Cow::Borrowed(&[NfObject::ListObject(NfListObject::Rule(Rule {
