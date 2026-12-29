@@ -6,6 +6,10 @@ updates:
     schedule:
       interval: daily
     open-pull-requests-limit: 10
+    commit-message:
+      # "chore(deps): bump ..." lands in the changelog's Dependencies group
+      prefix: "chore"
+      include: "scope"
     groups:
       # one PR for all minor/patch bumps; major bumps get their own PR
       cargo:
