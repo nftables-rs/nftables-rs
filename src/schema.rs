@@ -257,6 +257,7 @@ pub struct Rule<'a> {
     pub table: Cow<'a, str>,
     /// The chain’s name.
     pub chain: Cow<'a, str>,
+    #[serde(default)]
     /// An array of statements this rule consists of.
     ///
     /// In input, it is used in [add](NfCmd::Add)/[insert](NfCmd::Insert)/[replace](NfCmd::Replace) commands only.
@@ -332,6 +333,13 @@ pub struct Set<'a> {
     /// Garbage collector interval in seconds.
     pub gc_interval: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    /// Statements applied to each set element, e.g., a
+    /// [counter](crate::stmt::Statement::Counter) or [limit](crate::stmt::Statement::Limit).
+    pub stmt: Option<Cow<'a, [Statement<'a>]>>,
+    #[serde(rename = "auto-merge", skip_serializing_if = "Option::is_none")]
+    /// Whether adjacent set elements get automatically merged. This is only valid for interval sets.
+    pub auto_merge: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     /// Maximum number of elements supported.
     pub size: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -355,6 +363,8 @@ impl Default for Set<'_> {
             elem: None,
             timeout: None,
             gc_interval: None,
+            stmt: None,
+            auto_merge: None,
             size: None,
             comment: None,
         }

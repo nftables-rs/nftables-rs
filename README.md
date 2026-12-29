@@ -131,7 +131,7 @@ Export a JSON Schema to a file (if no path is set it defaults to `./nftables.sch
 
 ## MSRV (Minimum Supported Rust Version)
 
-The MSRV of this crate is currently: **Rust 1.76**
+The MSRV of this crate is currently: **Rust 1.85**
 
 The MSRV will only be increased by a minor or major release of this crate.
 
