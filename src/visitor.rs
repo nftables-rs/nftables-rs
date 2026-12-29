@@ -106,6 +106,28 @@ where
     deserializer.deserialize_any(FlagSet(PhantomData))
 }
 
+/// Deserialize null, a string or string sequence into an `Option<HashSet<T>>`,
+/// ignoring strings that are not a known flag.
+pub fn deserialize_known_flags<'de, D, T>(deserializer: D) -> Result<Option<HashSet<T>>, D::Error>
+where
+    T: FromStr + Eq + core::hash::Hash,
+    D: de::Deserializer<'de>,
+{
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Flags {
+        Single(String),
+        List(Vec<String>),
+    }
+    let names = match Option::deserialize(deserializer)? {
+        None => return Ok(None),
+        Some(Flags::Single(name)) => vec![name],
+        Some(Flags::List(names)) => names,
+    };
+    let flags: HashSet<T> = names.iter().filter_map(|name| name.parse().ok()).collect();
+    Ok((!flags.is_empty()).then_some(flags))
+}
+
 /// Serialize an [Option] with [Option::None] value as `0`.
 pub fn serialize_none_to_zero<S, T>(x: &Option<T>, s: S) -> Result<S::Ok, S::Error>
 where
