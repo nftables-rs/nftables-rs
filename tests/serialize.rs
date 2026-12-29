@@ -9,6 +9,7 @@ fn test_serialize() {
                 family: NfFamily::INet,
                 name: Cow::Borrowed("namib"),
                 handle: None,
+                flags: None,
             }))),
             NfObject::CmdObject(NfCmd::Add(NfListObject::Chain(Chain {
                 family: NfFamily::INet,

@@ -19,6 +19,7 @@ fn test_chain_table_rule_inet() {
                 family: NfFamily::INet,
                 name: Cow::Borrowed("some_inet_table"),
                 handle: None,
+                flags: None,
             }))),
             NfObject::CmdObject(NfCmd::Add(NfListObject::Chain(Chain {
                 family: NfFamily::INet,
@@ -60,6 +61,7 @@ fn test_flowtable() {
                 family: NfFamily::INet,
                 name: Cow::Borrowed("some_inet_table"),
                 handle: None,
+                flags: None,
             })),
             NfObject::ListObject(NfListObject::FlowTable(FlowTable {
                 family: NfFamily::INet,
@@ -169,6 +171,33 @@ fn test_insert() {
     println!("{json}");
     let parsed: Nftables = serde_json::from_value(json).unwrap();
     assert_eq!(expected, parsed);
+}
+
+#[test]
+/// Table flags, a single one is listed as string by nftables 1.1.4 and older.
+fn test_table_flags() {
+    let table = NfListObject::Table(Table {
+        family: NfFamily::INet,
+        name: "test_table".into(),
+        flags: Some([TableFlag::Dormant].into()),
+        ..Default::default()
+    });
+    let json = json!({"table":{"family":"inet","name":"test_table","flags":["dormant"]}});
+    assert_eq!(json, serde_json::to_value(&table).unwrap());
+    assert_eq!(table, serde_json::from_value(json).unwrap());
+    let json = json!({"table":{"family":"inet","name":"test_table","flags":"dormant"}});
+    assert_eq!(table, serde_json::from_value(json).unwrap());
+
+    // nftables 1.0.9 and older list a single flag as garbled string
+    let table = NfListObject::Table(Table {
+        family: NfFamily::INet,
+        name: "test_table".into(),
+        ..Default::default()
+    });
+    for flags in [json!("inet"), json!(["unknown"]), json!([]), json!(null)] {
+        let json = json!({"table":{"family":"inet","name":"test_table","flags":flags}});
+        assert_eq!(table, serde_json::from_value(json).unwrap());
+    }
 }
 
 #[test]

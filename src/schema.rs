@@ -4,7 +4,7 @@ use std::{
     collections::{BTreeMap, HashSet},
 };
 
-use crate::visitor::deserialize_optional_flags;
+use crate::visitor::{deserialize_known_flags, deserialize_optional_flags};
 use crate::{
     expr::Expression, stmt::Statement, types::*, visitor::single_string_to_option_vec,
     DEFAULT_CHAIN, DEFAULT_FAMILY, DEFAULT_TABLE,
@@ -170,6 +170,34 @@ pub struct Table<'a> {
     /// In input, it is used only in [delete command](NfCmd::Delete) as
     /// alternative to **name**.
     pub handle: Option<u32>,
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_known_flags",
+        default
+    )]
+    /// The table’s flags.
+    ///
+    /// Unknown flags are ignored when parsing, because nftables 1.0.9 and older
+    /// may list a single flag as a garbled string.
+    /// These versions also ignore flags in JSON input.
+    pub flags: Option<HashSet<TableFlag>>,
+}
+
+#[derive(
+    Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, EnumString, Hash, JsonSchema,
+)]
+#[serde(rename_all = "lowercase")]
+#[strum(serialize_all = "lowercase")]
+/// Describes a [table](Table)’s flags.
+pub enum TableFlag {
+    /// The table is not evaluated, its base chains are unregistered.
+    Dormant,
+    /// The table is owned by the process that created it and removed when that
+    /// process exits. This includes the `nft` process started by
+    /// [apply_ruleset](crate::helper::apply_ruleset).
+    Owner,
+    /// The table outlives its owning process.
+    Persist,
 }
 
 /// Default table.
@@ -179,6 +207,7 @@ impl Default for Table<'_> {
             family: DEFAULT_FAMILY,
             name: DEFAULT_TABLE.into(),
             handle: None,
+            flags: None,
         }
     }
 }

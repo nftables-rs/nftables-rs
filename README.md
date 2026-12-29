@@ -99,6 +99,7 @@ fn test_chain_table_rule_inet() {
                 family: NfFamily::INet,
                 name: Cow::Borrowed("some_inet_table"),
                 handle: None,
+                flags: None,
             }))),
             NfObject::CmdObject(NfCmd::Add(NfListObject::Chain(Chain {
                 family: NfFamily::INet,
