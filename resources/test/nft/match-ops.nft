@@ -1,0 +1,16 @@
+#!/sbin/nft -f
+
+# relational operators in match statements
+
+flush ruleset
+
+table inet filter {
+	chain input {
+		type filter hook input priority filter; policy accept;
+		tcp dport < 1024 accept
+		tcp dport > 49151 drop
+		tcp sport <= 1023 accept
+		tcp sport >= 32768 drop
+		udp dport != 53 accept
+	}
+}

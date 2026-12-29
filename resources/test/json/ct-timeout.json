@@ -1,0 +1,46 @@
+{
+  "nftables": [
+    {
+      "metainfo": {
+        "version": "1.1.3",
+        "release_name": "Commodore Bullmoose #4",
+        "json_schema_version": 1
+      }
+    },
+    {
+      "table": {
+        "family": "ip",
+        "name": "filter",
+        "handle": 1
+      }
+    },
+    {
+      "ct timeout": {
+        "family": "ip",
+        "name": "my-tcp-timeout",
+        "table": "filter",
+        "handle": 1,
+        "protocol": "tcp",
+        "l3proto": "ip",
+        "policy": {
+          "established": 120,
+          "close": 20
+        }
+      }
+    },
+    {
+      "ct timeout": {
+        "family": "ip",
+        "name": "my-udp-timeout",
+        "table": "filter",
+        "handle": 2,
+        "protocol": "udp",
+        "l3proto": "ip",
+        "policy": {
+          "unreplied": 480,
+          "replied": 86400
+        }
+      }
+    }
+  ]
+}
