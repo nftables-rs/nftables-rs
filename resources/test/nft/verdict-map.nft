@@ -1,0 +1,26 @@
+#!/sbin/nft -f
+
+# named verdict maps (e.g. created by docker), see #237
+
+flush ruleset
+
+table inet filter {
+	map empty_vmap {
+		type ipv4_addr : verdict
+	}
+
+	map port_vmap {
+		type inet_service : verdict
+		elements = { 22 : accept, 23 : drop, 80 : jump web, 8080 : goto web }
+	}
+
+	chain web {
+		counter
+	}
+
+	chain input {
+		type filter hook input priority filter; policy accept;
+		tcp dport vmap @port_vmap
+		ip saddr vmap @empty_vmap
+	}
+}
