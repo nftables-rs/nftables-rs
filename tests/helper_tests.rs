@@ -4,7 +4,7 @@ use nftables::{
     batch::Batch,
     expr,
     helper::{self, NftablesError},
-    schema::{self, Chain, Rule, Table},
+    schema::{self, Chain, NfListObject, NfObject, Rule, Table},
     stmt, types,
 };
 use serial_test::serial;
@@ -102,11 +102,100 @@ fn test_regr_anoncounter_none() {
 #[test]
 #[ignore]
 #[serial]
+/// Applies a set with a counter statement and auto-merge, and reads both back.
+fn test_set_stmt_and_auto_merge() {
+    flush_ruleset().expect("failed to flush ruleset");
+    let mut batch = Batch::new();
+    let table_name: &'static str = "test-table-03";
+    batch.add(schema::NfListObject::Table(Table {
+        name: table_name.into(),
+        family: types::NfFamily::INet,
+        ..Table::default()
+    }));
+    batch.add(schema::NfListObject::Set(Box::new(schema::Set {
+        family: types::NfFamily::INet,
+        table: table_name.into(),
+        name: "test_set".into(),
+        set_type: schema::SetTypeValue::Single(schema::SetType::Ipv6Addr),
+        flags: Some([schema::SetFlag::Interval].into()),
+        stmt: Some(Cow::Owned(vec![stmt::Statement::Counter(
+            stmt::Counter::Anonymous(None),
+        )])),
+        auto_merge: Some(true),
+        ..schema::Set::default()
+    })));
+    helper::apply_ruleset(&batch.to_nftables()).unwrap();
+
+    let applied = helper::get_current_ruleset_with_args(
+        helper::DEFAULT_NFT,
+        ["list", "set", "inet", table_name, "test_set"],
+    )
+    .unwrap();
+    let set = applied
+        .objects
+        .iter()
+        .find_map(|object| match object {
+            schema::NfObject::ListObject(schema::NfListObject::Set(set)) => Some(set),
+            _ => None,
+        })
+        .expect("set not found in ruleset");
+    assert_eq!(Some(true), set.auto_merge);
+    assert!(matches!(
+        set.stmt.as_deref(),
+        Some([stmt::Statement::Counter(stmt::Counter::Anonymous(_))])
+    ));
+}
+
+#[test]
+#[ignore]
+#[serial]
 /// Applies a ruleset to nftables.
 fn test_apply_ruleset() {
     flush_ruleset().expect("failed to flush ruleset");
     let ruleset = example_ruleset(true);
     nftables::helper::apply_ruleset(&ruleset).unwrap();
+}
+
+#[test]
+#[ignore]
+#[serial]
+/// Applies a rule with no expressions and reads it back.
+fn test_empty_rule() {
+    flush_ruleset().expect("failed to flush ruleset");
+    let mut batch = Batch::new();
+    let table_name: &'static str = "test-table-02";
+    let chain_name = "test-chain-02";
+    batch.add(schema::NfListObject::Table(Table {
+        name: table_name.into(),
+        family: types::NfFamily::IP,
+        ..Table::default()
+    }));
+    batch.add(schema::NfListObject::Chain(Chain {
+        name: chain_name.into(),
+        family: types::NfFamily::IP,
+        table: table_name.into(),
+        ..Chain::default()
+    }));
+    batch.add(schema::NfListObject::Rule(Rule {
+        chain: chain_name.into(),
+        family: types::NfFamily::IP,
+        table: table_name.into(),
+        expr: [][..].into(),
+        ..Rule::default()
+    }));
+    // apply ruleset
+    assert!(nftables::helper::apply_ruleset(&batch.to_nftables()).is_ok());
+    // verify that expr of applied rule is empty
+    match helper::get_current_ruleset()
+        .unwrap()
+        .objects
+        .iter()
+        .find(|x| matches!(x, NfObject::ListObject(NfListObject::Rule(_))))
+        .unwrap()
+    {
+        NfObject::ListObject(NfListObject::Rule(e)) => assert_eq!(0, e.expr.len()),
+        _ => panic!("unexpected non-empty rule found"),
+    }
 }
 
 #[test]
@@ -184,4 +273,42 @@ fn get_flush_ruleset() -> schema::Nftables<'static> {
 fn flush_ruleset() -> Result<(), NftablesError> {
     let ruleset = get_flush_ruleset();
     nftables::helper::apply_ruleset(&ruleset)
+}
+
+#[test]
+#[ignore]
+#[serial]
+/// Applies an anonymous verdict map with all verdict kinds and reads it back.
+fn test_vmap_verdicts() {
+    flush_ruleset().expect("failed to flush ruleset");
+    let file = std::fs::File::open("resources/test/json/vmap-verdicts.json").unwrap();
+    let listed: schema::Nftables = serde_json::from_reader(file).unwrap();
+    let mut batch = Batch::new();
+    for object in listed.objects.iter() {
+        if let schema::NfObject::ListObject(object) = object {
+            if !matches!(object, schema::NfListObject::MetainfoObject(_)) {
+                batch.add(object.clone());
+            }
+        }
+    }
+    helper::apply_ruleset(&batch.to_nftables()).unwrap();
+
+    let applied = helper::get_current_ruleset().unwrap();
+    assert_eq!(find_vmap(&listed), find_vmap(&applied));
+}
+
+fn find_vmap<'a>(ruleset: &'a schema::Nftables) -> &'a stmt::VerdictMap<'a> {
+    ruleset
+        .objects
+        .iter()
+        .find_map(|object| match object {
+            schema::NfObject::ListObject(schema::NfListObject::Rule(rule)) => {
+                rule.expr.iter().find_map(|statement| match statement {
+                    stmt::Statement::VerdictMap(vmap) => Some(vmap),
+                    _ => None,
+                })
+            }
+            _ => None,
+        })
+        .expect("vmap not found in ruleset")
 }

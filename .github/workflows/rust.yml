@@ -19,13 +19,13 @@ jobs:
     name: Commitlint
     steps:
       - name: Conventional Commitlint
-        uses: opensource-nepal/commitlint@v1
+        uses: opensource-nepal/commitlint@v2
   fmt:
     name: Rustfmt
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       - name: Install Rust nightly toolchain with clippy
         uses: dtolnay/rust-toolchain@nightly
         with:
@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       - name: Install Rust nightly toolchain with clippy
         uses: dtolnay/rust-toolchain@nightly
         with:
@@ -53,11 +53,11 @@ jobs:
       fail-fast: false
       matrix:
         rust_version:
-          - { name: msrv, version: "1.76" }
+          - { name: msrv, version: "1.85" }
           - { name: stable, version: stable }
     steps:
       - name: Checkout repo
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       - name: Install Rust ${{ matrix.rust_version.name }} (${{ matrix.rust_version.version }})
         uses: dtolnay/rust-toolchain@stable
         with:

@@ -39,7 +39,7 @@ fn test_chain_table_rule_inet() {
         {"add":{"chain":{"family":"inet","table":"some_inet_table",
             "name":"some_inet_chain","type":"filter","hook":"forward","policy":"accept"}}}
     ]});
-    println!("{}", &json);
+    println!("{json}");
     let parsed: Nftables = serde_json::from_value(json).unwrap();
     assert_eq!(expected, parsed);
 }
@@ -116,7 +116,7 @@ fn test_flowtable() {
         {"rule":{"family":"inet","table":"some_inet_table","chain":"some_inet_chain",
             "expr":[{"flow":{"op":"add","flowtable":"@flowed"}},
         {"match":{"left":{"ct":{"key":"state"}},"right":"established","op":"in"}}]}}]});
-    println!("{}", &json);
+    println!("{json}");
     let parsed: Nftables = serde_json::from_value(json).unwrap();
     assert_eq!(expected, parsed);
 }
@@ -166,7 +166,7 @@ fn test_insert() {
             {"match":{"left":{"meta":{"key":"oifname"}},"right":"wg_exit","op":"=="}},
             {"counter":null},{"accept":null}
         ],"index":0,"comment":null}}}]});
-    println!("{}", &json);
+    println!("{json}");
     let parsed: Nftables = serde_json::from_value(json).unwrap();
     assert_eq!(expected, parsed);
 }
@@ -429,4 +429,139 @@ fn test_ct_timeout_policy() {
 
     let parsed: NfListObject = serde_json::from_value(json).unwrap();
     assert_eq!(expected, parsed);
+}
+
+#[test]
+/// Relational operators use the symbols from libnftables-json(5), e.g. `LT` is `<`.
+fn test_match_operators() {
+    for (op, symbol) in [
+        (Operator::EQ, "=="),
+        (Operator::NEQ, "!="),
+        (Operator::LT, "<"),
+        (Operator::GT, ">"),
+        (Operator::LEQ, "<="),
+        (Operator::GEQ, ">="),
+        (Operator::IN, "in"),
+    ] {
+        assert_eq!(json!(symbol), serde_json::to_value(op).unwrap());
+        assert_eq!(op, serde_json::from_value(json!(symbol)).unwrap());
+    }
+}
+
+#[test]
+/// Operators of `resources/test/nft/match-ops.nft`, as listed by nftables 1.1.3:
+/// `tcp dport < 1024`, `tcp dport > 49151`, `tcp sport <= 1023`,
+/// `tcp sport >= 32768`, `udp dport != 53`.
+fn test_match_operators_from_nft() {
+    let file = std::fs::File::open("resources/test/json/match-ops.json").unwrap();
+    let nftables: Nftables = serde_json::from_reader(file).unwrap();
+    let ops: Vec<Operator> = nftables
+        .objects
+        .iter()
+        .filter_map(|object| match object {
+            NfObject::ListObject(NfListObject::Rule(rule)) => match rule.expr.first() {
+                Some(Statement::Match(m)) => Some(m.op),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        vec![
+            Operator::LT,
+            Operator::GT,
+            Operator::LEQ,
+            Operator::GEQ,
+            Operator::NEQ
+        ],
+        ops
+    );
+}
+
+#[test]
+/// Set statements and `auto-merge`, as listed by nftables 1.1.3:
+/// ```text
+/// set ipset6 { type ipv6_addr; flags interval; counter; auto-merge; }
+/// set ipset4 { type ipv4_addr; limit rate 10/second burst 5 packets; }
+/// ```
+fn test_set_stmt_and_auto_merge() {
+    let counter_set = NfListObject::Set(Box::new(Set {
+        family: NfFamily::INet,
+        table: "test_table".into(),
+        name: "ipset6".into(),
+        handle: Some(1),
+        set_type: SetTypeValue::Single(SetType::Ipv6Addr),
+        flags: Some([SetFlag::Interval].into()),
+        stmt: Some(Cow::Owned(vec![Statement::Counter(Counter::Anonymous(
+            None,
+        ))])),
+        auto_merge: Some(true),
+        ..Default::default()
+    }));
+    let counter_json = json!({"set":{"family":"inet","name":"ipset6","table":"test_table","type":"ipv6_addr","handle":1,"flags":["interval"],"auto-merge":true,"stmt":[{"counter":null}]}});
+
+    let limit_set = NfListObject::Set(Box::new(Set {
+        family: NfFamily::INet,
+        table: "test_table".into(),
+        name: "ipset4".into(),
+        handle: Some(2),
+        set_type: SetTypeValue::Single(SetType::Ipv4Addr),
+        stmt: Some(Cow::Owned(vec![Statement::Limit(stmt::Limit {
+            rate: 10,
+            per: Some("second".into()),
+            burst: Some(5),
+            rate_unit: None,
+            burst_unit: None,
+            inv: None,
+        })])),
+        ..Default::default()
+    }));
+    let limit_json = json!({"set":{"family":"inet","name":"ipset4","table":"test_table","type":"ipv4_addr","handle":2,"stmt":[{"limit":{"rate":10,"burst":5,"per":"second"}}]}});
+
+    for (object, json) in [(counter_set, counter_json), (limit_set, limit_json)] {
+        assert_eq!(json, serde_json::to_value(&object).unwrap());
+        let parsed: NfListObject = serde_json::from_value(json).unwrap();
+        assert_eq!(object, parsed);
+    }
+}
+
+#[test]
+/// Verdicts are objects like `{"accept": null}`, as in libnftables-json(5).
+/// nft rejects plain strings like `"accept"` in verdict maps.
+fn test_verdict_expressions() {
+    let target = || stmt::JumpTarget {
+        target: "web".into(),
+    };
+    for (verdict, json) in [
+        (expr::Verdict::Accept, json!({"accept": null})),
+        (expr::Verdict::Drop, json!({"drop": null})),
+        (expr::Verdict::Continue, json!({"continue": null})),
+        (expr::Verdict::Return, json!({"return": null})),
+        (
+            expr::Verdict::Jump(target()),
+            json!({"jump": {"target": "web"}}),
+        ),
+        (
+            expr::Verdict::Goto(target()),
+            json!({"goto": {"target": "web"}}),
+        ),
+    ] {
+        assert_eq!(json, serde_json::to_value(&verdict).unwrap());
+        assert_eq!(verdict, serde_json::from_value(json).unwrap());
+    }
+    // plain strings, as written by nftables-rs <= 0.6, are still accepted
+    assert_eq!(
+        expr::Verdict::Accept,
+        serde_json::from_value(json!("accept")).unwrap()
+    );
+}
+
+#[test]
+/// Anonymous verdict map with all verdict kinds, listed by nftables 1.1.3
+/// (`resources/test/json/vmap-verdicts.json`), serializes back unchanged.
+fn test_vmap_verdicts_roundtrip() {
+    let file = std::fs::File::open("resources/test/json/vmap-verdicts.json").unwrap();
+    let json: serde_json::Value = serde_json::from_reader(file).unwrap();
+    let nftables: Nftables = serde_json::from_value(json.clone()).unwrap();
+    assert_eq!(json, serde_json::to_value(&nftables).unwrap());
 }

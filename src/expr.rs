@@ -664,7 +664,7 @@ pub enum BinaryOperation<'a> {
     RSHIFT(Expression<'a>, Expression<'a>),
 }
 
-#[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, Eq, PartialEq, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 /// A verdict expression (used in [verdict maps](crate::stmt::VerdictMap)).
 ///
@@ -707,6 +707,25 @@ pub enum Verdict<'a> {
     /// That means that after the new chain evaluation will continue at the
     /// last chain instead of the one containing the goto statement.
     Goto(JumpTarget<'a>),
+}
+
+/// Serializes verdicts as objects, e.g. `{"accept": null}`, as nftables
+/// expects them. Plain strings like `"accept"` are rejected by nftables in
+/// verdict maps, but are still accepted when deserializing.
+impl Serialize for Verdict<'_> {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeMap;
+        let mut map = serializer.serialize_map(Some(1))?;
+        match self {
+            Verdict::Accept => map.serialize_entry("accept", &())?,
+            Verdict::Drop => map.serialize_entry("drop", &())?,
+            Verdict::Continue => map.serialize_entry("continue", &())?,
+            Verdict::Return => map.serialize_entry("return", &())?,
+            Verdict::Jump(target) => map.serialize_entry("jump", target)?,
+            Verdict::Goto(target) => map.serialize_entry("goto", target)?,
+        }
+        map.end()
+    }
 }
 
 #[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize, JsonSchema)]
