@@ -259,7 +259,11 @@ pub struct NAT<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     /// Port to translate to.
     pub port: Option<Expression<'a>>,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_optional_flags"
+    )]
     /// Flag(s).
     pub flags: Option<HashSet<NATFlag>>,
 }
@@ -272,12 +276,16 @@ pub enum NATFamily {
     IP6,
 }
 
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Serialize, Deserialize, Hash, JsonSchema)]
+#[derive(
+    Debug, Clone, Copy, Eq, PartialEq, Serialize, Deserialize, Hash, EnumString, JsonSchema,
+)]
 #[serde(rename_all = "lowercase")]
+#[strum(serialize_all = "lowercase")]
 /// Flags for `NAT`.
 pub enum NATFlag {
     Random,
     #[serde(rename = "fully-random")]
+    #[strum(serialize = "fully-random")]
     FullyRandom,
     Persistent,
 }
@@ -398,10 +406,13 @@ pub enum LogLevel {
 /// Flags of `Log`.
 pub enum LogFlag {
     #[serde(rename = "tcp sequence")]
+    #[strum(serialize = "tcp sequence")]
     TCPSequence,
     #[serde(rename = "tcp options")]
+    #[strum(serialize = "tcp options")]
     TCPOptions,
     #[serde(rename = "ip options")]
+    #[strum(serialize = "ip options")]
     IPOptions,
     Skuid,
     Ether,
@@ -427,13 +438,20 @@ pub struct Queue<'a> {
     /// Queue number.
     pub num: Expression<'a>,
 
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_optional_flags"
+    )]
     /// Queue flags.
     pub flags: Option<HashSet<QueueFlag>>,
 }
 
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Serialize, Deserialize, Hash, JsonSchema)]
+#[derive(
+    Debug, Clone, Copy, Eq, PartialEq, Serialize, Deserialize, Hash, EnumString, JsonSchema,
+)]
 #[serde(rename_all = "lowercase")]
+#[strum(serialize_all = "lowercase")]
 /// Flags of `Queue`.
 pub enum QueueFlag {
     Bypass,
