@@ -122,6 +122,55 @@ fn test_flowtable() {
 }
 
 #[test]
+/// All `meta` keys listed by nftables 1.1.7 (`meta_templates` in `src/meta.c`).
+fn test_meta_keys() {
+    for key in [
+        "length",
+        "protocol",
+        "nfproto",
+        "l4proto",
+        "priority",
+        "mark",
+        "iif",
+        "iifname",
+        "iiftype",
+        "oif",
+        "oifname",
+        "oiftype",
+        "skuid",
+        "skgid",
+        "nftrace",
+        "rtclassid",
+        "ibrname",
+        "obrname",
+        "pkttype",
+        "cpu",
+        "iifgroup",
+        "oifgroup",
+        "cgroup",
+        "random",
+        "ipsec",
+        "iifkind",
+        "oifkind",
+        "ibrpvid",
+        "ibrvproto",
+        "time",
+        "day",
+        "hour",
+        "secmark",
+        "sdif",
+        "sdifname",
+        "broute",
+        "ibrhwaddr",
+    ] {
+        let json = json!({"meta": {"key": key}});
+        let expression: NamedExpression = serde_json::from_value(json.clone())
+            .unwrap_or_else(|err| panic!("failed to parse meta key {key}: {err}"));
+        assert_eq!(json, serde_json::to_value(&expression).unwrap());
+    }
+}
+
+#[test]
 fn test_insert() {
     // Equivalent nft command:
     // ```

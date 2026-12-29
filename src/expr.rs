@@ -366,6 +366,20 @@ pub enum MetaKey {
     Ibriport,
     /// Output bridge interface name
     Obriport,
+    /// Input bridge interface name (listed instead of `ibriport`).
+    Ibrname,
+    /// Output bridge interface name (listed instead of `obriport`).
+    Obrname,
+    /// Input bridge port PVID.
+    Ibrpvid,
+    /// Input bridge VLAN protocol.
+    Ibrvproto,
+    /// Input bridge hardware address.
+    Ibrhwaddr,
+    /// Slave device interface index.
+    Sdif,
+    /// Slave device interface name.
+    Sdifname,
 
     // matching by packet mark, routing class and realm:
     /// Packet mark.
@@ -388,6 +402,18 @@ pub enum MetaKey {
     Cgroup,
     /// `true` if packet was ipsec encrypted. (*obsolete*)
     Secpath,
+    /// `true` if packet was ipsec encrypted (listed instead of `secpath`).
+    Ipsec,
+    /// Packet security mark.
+    Secmark,
+
+    // matching by time of packet reception:
+    /// Date and time.
+    Time,
+    /// Day of week.
+    Day,
+    /// Hour of day.
+    Hour,
 
     // matching by miscellaneous selectors:
     /// Pseudo-random number.
@@ -396,6 +422,8 @@ pub enum MetaKey {
     ///
     /// [nftract debugging]: <https://wiki.nftables.org/wiki-nftables/index.php/Ruleset_debug/tracing>
     Nftrace,
+    /// Broute bit, set to route a packet instead of bridging it.
+    Broute,
 }
 
 #[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize, JsonSchema)]
