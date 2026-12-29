@@ -6,6 +6,34 @@ All notable changes to this project will be documented in this file.
 
 ## [0.7.0](https://github.com/nftables-rs/nftables-rs/compare/v0.6.3...v0.7.0)
 
+Greetings from the 40C3 in Hamburg! It's great to see a Pixelflut wall running
+on nftables-rs. Thanks to everyone who reported bugs, sent patches and
+reviewed for this release.
+
+### ⚠️ Read before upgrading
+
+**`Operator::LT` and `Operator::GT` were swapped in 0.6.x and earlier.** A rule
+built with `Operator::LT` was applied as `>`, and the other way round (#248).
+Both operators now use the symbols from libnftables-json(5): `LT` is `<` and
+`GT` is `>`. This was checked against real `nft -j` output (nftables 1.1.3):
+a rule built with `Operator::LT` now lists as `tcp dport < 1024`.
+
+This silently changes behavior. The code still compiles and raises no error.
+If you worked around the old bug by using `GT` where you meant "less than"
+(or the reverse), **remove the workaround when you upgrade**, or your rules
+will do the opposite of what you intend. Review every use of `Operator::LT`
+and `Operator::GT`, including rules you read back from `nft`.
+`LEQ`, `GEQ`, `EQ`, `NEQ` and `IN` are unchanged.
+
+Other things to check when upgrading:
+
+- The minimum supported Rust version is now **1.85** (was 1.76).
+- `CTTimeout` models the timeout policy as a multi-state map (for example
+  `{"replied": 86400, "unreplied": 480}`) instead of a single state/value
+  pair (#247). The `NfListObject` variant is now named `ct timeout` in JSON.
+- `set` statements are modeled as statements, not expressions, and `Set` has
+  the new fields `stmt` and `auto_merge` (#258).
+
 ### ⛰️ Features
 
 - *(schema)* Support for set counter and auto-merge - ([0458873](https://github.com/nftables-rs/nftables-rs/commit/04588737316acbca3426c96018e64ea086db6baf))
