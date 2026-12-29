@@ -19,6 +19,16 @@ where
     }
 }
 
+/// Deserialize null, a string, or string sequence into an `Option<Vec<Cow<'a, str>>>`.
+pub fn deserialize_optional_strings<'a, 'de, D>(
+    deserializer: D,
+) -> Result<Option<Vec<Cow<'a, str>>>, D::Error>
+where
+    D: de::Deserializer<'de>,
+{
+    Ok(single_string_to_option_vec(deserializer)?.map(Cow::into_owned))
+}
+
 /// Deserialize null, a string or string sequence into a `Cow<'a, [Cow<'a, str>]>`.
 pub fn single_string_to_vec<'a, 'de, D>(deserializer: D) -> Result<CowCowStrs<'a>, D::Error>
 where
@@ -37,6 +47,13 @@ where
             E: de::Error,
         {
             Ok([][..].into())
+        }
+
+        fn visit_unit<E>(self) -> Result<Self::Value, E>
+        where
+            E: de::Error,
+        {
+            self.visit_none()
         }
 
         fn visit_str<E>(self, value: &str) -> Result<Self::Value, E>
@@ -162,4 +179,26 @@ where
         }
     }
     deserializer.deserialize_any(FlagSet(PhantomData))
+}
+
+/// Serialize a list with one string as plain string, other lists as array.
+///
+/// Older versions of nftables only accept a string for the device of a chain.
+pub fn serialize_single_string_or_vec<S>(x: &Option<Vec<Cow<str>>>, s: S) -> Result<S::Ok, S::Error>
+where
+    S: serde::Serializer,
+{
+    match x.as_deref() {
+        Some([single]) => s.serialize_str(single),
+        other => serde::Serialize::serialize(&other, s),
+    }
+}
+
+/// JSON schema of a string or a list of strings.
+#[derive(schemars::JsonSchema)]
+#[schemars(untagged, inline)]
+#[allow(dead_code)]
+pub(crate) enum SingleStringOrVec {
+    Single(String),
+    List(Vec<String>),
 }
