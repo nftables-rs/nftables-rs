@@ -564,6 +564,48 @@ fn test_set_stmt_and_auto_merge() {
 }
 
 #[test]
+/// Statements of dynamic set updates and of maps, as listed by nftables 1.1.7:
+/// ```text
+/// map m { type inet_service : verdict; counter; }
+/// tcp dport 22 add @ssh { ip saddr limit rate 10/second burst 5 packets } accept
+/// ```
+fn test_set_statement_and_map_stmt() {
+    let limit = || {
+        Statement::Limit(stmt::Limit {
+            rate: 10,
+            per: Some("second".into()),
+            burst: Some(5),
+            rate_unit: None,
+            burst_unit: None,
+            inv: None,
+        })
+    };
+    let set = Statement::Set(stmt::Set {
+        op: stmt::SetOp::Add,
+        elem: Expression::String("10.0.0.1".into()),
+        set: "@ssh".into(),
+        stmt: Some(vec![limit()]),
+    });
+    let set_json = json!({"set":{"op":"add","elem":"10.0.0.1","set":"@ssh","stmt":[{"limit":{"rate":10,"burst":5,"per":"second"}}]}});
+    assert_eq!(set_json, serde_json::to_value(&set).unwrap());
+    assert_eq!(set, serde_json::from_value(set_json).unwrap());
+
+    let map = NfListObject::Map(Box::new(Map {
+        family: NfFamily::INet,
+        table: "test_table".into(),
+        name: "m".into(),
+        set_type: SetTypeValue::Single(SetType::InetService),
+        map: SetTypeValue::Single(SetType::Verdict),
+        stmt: Some(vec![Statement::Counter(Counter::Anonymous(None))].into()),
+        auto_merge: Some(true),
+        ..Default::default()
+    }));
+    let map_json = json!({"map":{"family":"inet","name":"m","table":"test_table","type":"inet_service","map":"verdict","auto-merge":true,"stmt":[{"counter":null}]}});
+    assert_eq!(map_json, serde_json::to_value(&map).unwrap());
+    assert_eq!(map, serde_json::from_value(map_json).unwrap());
+}
+
+#[test]
 /// Verdicts are objects like `{"accept": null}`, as in libnftables-json(5).
 /// nft rejects plain strings like `"accept"` in verdict maps.
 fn test_verdict_expressions() {
