@@ -191,6 +191,10 @@ impl Default for PayloadRaw {
 /// Allows to reference a field by name ([field](PayloadField::field)) in a
 /// named packet header ([protocol](PayloadField::protocol)).
 pub struct PayloadField<'a> {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    /// The tunnel protocol (e.g. `vxlan`, `geneve` or `gre`) if the field
+    /// belongs to the encapsulated packet.
+    pub tunnel: Option<Cow<'a, str>>,
     /// A named packet header.
     pub protocol: Cow<'a, str>,
     /// The field name.
@@ -201,6 +205,7 @@ pub struct PayloadField<'a> {
 impl Default for PayloadField<'_> {
     fn default() -> Self {
         PayloadField {
+            tunnel: None,
             protocol: "arp".into(),
             field: "ptype".into(),
         }
@@ -555,6 +560,7 @@ impl Default for JHash<'_> {
             offset: None,
             expr: Box::new(Expression::Named(NamedExpression::Payload(
                 Payload::PayloadField(PayloadField {
+                    tunnel: None,
                     protocol: "ip".into(),
                     field: "saddr".into(),
                 }),
