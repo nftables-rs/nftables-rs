@@ -6,7 +6,13 @@ use std::{
 
 use crate::visitor::deserialize_optional_flags;
 use crate::{
-    expr::Expression, stmt::Statement, types::*, visitor::single_string_to_option_vec,
+    expr::Expression,
+    stmt::Statement,
+    types::*,
+    visitor::{
+        deserialize_optional_strings, serialize_single_string_or_vec, single_string_to_option_vec,
+        SingleStringOrVec,
+    },
     DEFAULT_CHAIN, DEFAULT_FAMILY, DEFAULT_TABLE,
 };
 
@@ -217,12 +223,18 @@ pub struct Chain<'a> {
     ///
     /// (Base chains): <https://wiki.nftables.org/wiki-nftables/index.php/Configuring_chains#Adding_base_chains>
     pub prio: Option<i32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    /// The chain’s bound interface (if in the netdev family).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_optional_strings",
+        serialize_with = "serialize_single_string_or_vec"
+    )]
+    #[schemars(!default, with = "Option<SingleStringOrVec>")]
+    /// The chain’s bound interfaces (if in the netdev family).
     /// Required for [base chains](Base chains).
     ///
     /// (Base chains): <https://wiki.nftables.org/wiki-nftables/index.php/Configuring_chains#Adding_base_chains>
-    pub dev: Option<Cow<'a, str>>,
+    pub dev: Option<Vec<Cow<'a, str>>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     /// The chain’s [policy](NfChainPolicy).
     /// Required for [base chains](Base chains).
@@ -584,7 +596,7 @@ pub struct FlowTable<'a> {
     pub hook: Option<NfHook>,
     /// The flow table's *priority* can be a signed integer or *filter* which stands for 0.
     /// Addition and subtraction can be used to set relative priority, e.g., filter + 5 is equal to 5.
-    pub prio: Option<u32>,
+    pub prio: Option<i32>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",

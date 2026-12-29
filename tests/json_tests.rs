@@ -603,3 +603,35 @@ fn test_vmap_verdicts_roundtrip() {
     let nftables: Nftables = serde_json::from_value(json.clone()).unwrap();
     assert_eq!(json, serde_json::to_value(&nftables).unwrap());
 }
+
+#[test]
+/// Chains and flowtables of the netdev ingress hook, as listed by nftables 1.1.7.
+fn test_netdev_devices_and_priority() {
+    let chain = |dev: Vec<Cow<'static, str>>| {
+        NfListObject::Chain(Chain {
+            family: NfFamily::NetDev,
+            table: "t".into(),
+            name: "c".into(),
+            dev: Some(dev),
+            ..Default::default()
+        })
+    };
+    for (object, dev) in [
+        (chain(vec!["lo".into()]), json!("lo")),
+        (
+            chain(vec!["lo".into(), "eth0".into()]),
+            json!(["lo", "eth0"]),
+        ),
+    ] {
+        let json = json!({"chain":{"family":"netdev","table":"t","name":"c","dev":dev}});
+        assert_eq!(json, serde_json::to_value(&object).unwrap());
+        assert_eq!(object, serde_json::from_value(json).unwrap());
+    }
+
+    let json = json!({"chain":{"family":"netdev","table":"t","name":"c","dev":null}});
+    serde_json::from_value::<NfListObject>(json).unwrap();
+
+    let json = json!({"flowtable":{"family":"inet","table":"t","name":"f","hook":"ingress","prio":-1,"dev":["lo"]}});
+    let flowtable: NfListObject = serde_json::from_value(json.clone()).unwrap();
+    assert_eq!(json, serde_json::to_value(&flowtable).unwrap());
+}
