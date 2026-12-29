@@ -631,9 +631,9 @@ pub struct Counter<'a> {
     pub handle: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     /// Packet counter value.
-    pub packets: Option<u32>,
+    pub packets: Option<u64>,
     /// Byte counter value.
-    pub bytes: Option<u32>,
+    pub bytes: Option<u64>,
 }
 
 /// Default [counter](Counter) named "mycounter".
@@ -674,10 +674,10 @@ pub struct Quota<'a> {
     pub handle: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     /// Quota threshold.
-    pub bytes: Option<u32>,
+    pub bytes: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     /// Quota used so far.
-    pub used: Option<u32>,
+    pub used: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     /// If `true`, match if the quota has been exceeded (i.e., "invert" the quota).
     pub inv: Option<bool>,
