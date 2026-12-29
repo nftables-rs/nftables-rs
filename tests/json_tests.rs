@@ -396,6 +396,44 @@ fn test_bit_flags() {
 }
 
 #[test]
+/// nftables 1.1.4 lists a single flag as string instead of an array.
+fn test_single_flag_as_string() {
+    for (name, flags) in [
+        ("snat", vec!["random", "fully-random", "persistent"]),
+        ("masquerade", vec!["random", "fully-random", "persistent"]),
+        ("redirect", vec!["random", "fully-random", "persistent"]),
+        (
+            "log",
+            vec![
+                "tcp sequence",
+                "tcp options",
+                "ip options",
+                "skuid",
+                "ether",
+                "all",
+            ],
+        ),
+        ("queue", vec!["bypass", "fanout"]),
+    ] {
+        for flag in flags {
+            let statement = |flags: serde_json::Value| -> Statement<'static> {
+                let mut json = json!({name: {"flags": flags}});
+                if name == "queue" {
+                    json[name]["num"] = json!(0);
+                }
+                serde_json::from_value(json).unwrap()
+            };
+            assert_eq!(statement(json!([flag])), statement(json!(flag)));
+        }
+        let mut json = json!({name: {"flags": null}});
+        if name == "queue" {
+            json[name]["num"] = json!(0);
+        }
+        serde_json::from_value::<Statement>(json).unwrap();
+    }
+}
+
+#[test]
 /// Named verdict maps (`type ... : verdict`), e.g. created by docker (#237).
 /// Uses `resources/test/json/verdict-map.json`, listed by nftables 1.1.3.
 fn test_verdict_map() {
