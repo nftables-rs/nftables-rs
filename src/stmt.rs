@@ -45,6 +45,8 @@ pub enum Statement<'a> {
     Flow(Flow<'a>),
     FWD(Option<FWD<'a>>),
     /// Disable connection tracking for the packet.
+    #[serde(serialize_with = "crate::visitor::serialize_unit_to_null")]
+    #[schemars(with = "()")]
     Notrack,
     Dup(Dup<'a>),
     SNAT(Option<NAT<'a>>),
