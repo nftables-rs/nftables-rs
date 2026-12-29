@@ -319,6 +319,11 @@ pub struct Set<'a> {
     pub elem: Expression<'a>,
     /// Set reference.
     pub set: Cow<'a, str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    /// Statements applied to the added or updated element, e.g. the
+    /// [limit](Statement::Limit) in
+    /// `add @myset { ip saddr limit rate 10/second }`.
+    pub stmt: Option<Vec<Statement<'a>>>,
 }
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash, Serialize, Deserialize, JsonSchema)]
